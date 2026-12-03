@@ -54,19 +54,19 @@ router.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res: Response
     if (userId) {
       const { data: joinedPivot } = await client
         .from('users_sessions_joined')
-        .select('id')
+        .select('session_id')
         .eq('user_id', userId)
-        .eq('session_id', sessionId)
+        .eq('session_id', Number(sessionId))
         .limit(1);
-      isJoined = (joinedPivot && joinedPivot.length > 0) || false;
+      isJoined = Boolean(joinedPivot && joinedPivot.length > 0);
 
       const { data: favPivot } = await client
         .from('users_sessions_favourite')
-        .select('id')
+        .select('session_id, is_favourite')
         .eq('user_id', userId)
-        .eq('session_id', sessionId)
+        .eq('session_id', Number(sessionId))
         .limit(1);
-      isFavorited = (favPivot && favPivot.length > 0) || false;
+      isFavorited = Boolean(favPivot && favPivot.length > 0 && favPivot[0].is_favourite !== false);
     }
 
     res.json({
@@ -87,20 +87,23 @@ router.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res: Response
 // POST /api/v1/sessions/:id/join
 router.post('/:id/join', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const sessionId = req.params.id;
+    const sessionId = Number(req.params.id);
     const userId = req.user!.id;
     const client = getSupabaseClient(req.token);
 
     const { error } = await client
       .from('users_sessions_joined')
-      .upsert({ user_id: userId, session_id: sessionId });
+      .upsert(
+        { user_id: userId, session_id: sessionId },
+        { onConflict: 'user_id,session_id' }
+      );
 
     if (error) throw error;
 
     res.json({
       success: true,
       message: 'Successfully joined session.',
-      data: { session_id: sessionId, is_joined: true },
+      data: { session_id: String(sessionId), is_joined: true },
     });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message || 'Failed to join session.' });
@@ -110,7 +113,7 @@ router.post('/:id/join', requireAuth, async (req: AuthenticatedRequest, res: Res
 // DELETE /api/v1/sessions/:id/join
 router.delete('/:id/join', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const sessionId = req.params.id;
+    const sessionId = Number(req.params.id);
     const userId = req.user!.id;
     const client = getSupabaseClient(req.token);
 
@@ -125,7 +128,7 @@ router.delete('/:id/join', requireAuth, async (req: AuthenticatedRequest, res: R
     res.json({
       success: true,
       message: 'Successfully left session.',
-      data: { session_id: sessionId, is_joined: false },
+      data: { session_id: String(sessionId), is_joined: false },
     });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message || 'Failed to leave session.' });
@@ -135,20 +138,23 @@ router.delete('/:id/join', requireAuth, async (req: AuthenticatedRequest, res: R
 // POST /api/v1/sessions/:id/favorite
 router.post('/:id/favorite', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const sessionId = req.params.id;
+    const sessionId = Number(req.params.id);
     const userId = req.user!.id;
     const client = getSupabaseClient(req.token);
 
     const { error } = await client
       .from('users_sessions_favourite')
-      .upsert({ user_id: userId, session_id: sessionId });
+      .upsert(
+        { user_id: userId, session_id: sessionId, is_favourite: true },
+        { onConflict: 'user_id,session_id' }
+      );
 
     if (error) throw error;
 
     res.json({
       success: true,
       message: 'Added session to favourites.',
-      data: { session_id: sessionId, is_favourited: true },
+      data: { session_id: String(sessionId), is_favourited: true },
     });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message || 'Failed to add favourite.' });
@@ -158,7 +164,7 @@ router.post('/:id/favorite', requireAuth, async (req: AuthenticatedRequest, res:
 // DELETE /api/v1/sessions/:id/favorite
 router.delete('/:id/favorite', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const sessionId = req.params.id;
+    const sessionId = Number(req.params.id);
     const userId = req.user!.id;
     const client = getSupabaseClient(req.token);
 
@@ -173,7 +179,7 @@ router.delete('/:id/favorite', requireAuth, async (req: AuthenticatedRequest, re
     res.json({
       success: true,
       message: 'Removed session from favourites.',
-      data: { session_id: sessionId, is_favourited: false },
+      data: { session_id: String(sessionId), is_favourited: false },
     });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message || 'Failed to remove favourite.' });

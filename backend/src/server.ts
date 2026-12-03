@@ -24,6 +24,25 @@ app.use('/api/v1/catalog', catalogRoutes);
 app.use('/api/v1/sessions', sessionRoutes);
 app.use('/api/v1/classes', classRoutes);
 
+// Root welcome route
+app.get('/', (_req: Request, res: Response) => {
+  res.json({
+    service: 'fordance-backend',
+    status: 'running',
+    version: '1.0.0',
+    endpoints: {
+      health: '/health',
+      auth: '/api/v1/auth/login',
+      discover: '/api/v1/discover/feeds',
+      catalogSessions: '/api/v1/catalog/sessions',
+      catalogClasses: '/api/v1/catalog/classes',
+      catalogInstructors: '/api/v1/catalog/instructors',
+      sessionDetail: '/api/v1/sessions/:id',
+      classDetail: '/api/v1/classes/:id',
+    },
+  });
+});
+
 // Health check
 app.get('/health', (_req: Request, res: Response) => {
   res.json({

@@ -52,8 +52,9 @@ router.get('/feeds', optionalAuth, async (req: AuthenticatedRequest, res: Respon
     if (userId) {
       const { data: favPivots } = await client
         .from('users_sessions_favourite')
-        .select('session_id')
-        .eq('user_id', userId);
+        .select('session_id, is_favourite')
+        .eq('user_id', userId)
+        .neq('is_favourite', false);
 
       if (favPivots && favPivots.length > 0) {
         const favIds = favPivots.map((p) => p.session_id);
