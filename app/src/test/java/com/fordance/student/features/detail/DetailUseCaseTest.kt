@@ -1,5 +1,7 @@
 package com.fordance.student.features.detail
 
+import com.fordance.student.core.common.ContentSyncBus
+import com.fordance.student.core.common.ContentSyncEvent
 import com.fordance.student.core.common.ResultWrapper
 import com.fordance.student.core.domain.model.ClassDetail
 import com.fordance.student.core.domain.model.DanceGenre
@@ -10,15 +12,20 @@ import com.fordance.student.features.detail.domain.usecase.GetClassDetailUseCase
 import com.fordance.student.features.detail.domain.usecase.GetSessionDetailUseCase
 import com.fordance.student.features.detail.domain.usecase.ToggleFavoriteSessionUseCase
 import com.fordance.student.features.detail.domain.usecase.ToggleJoinSessionUseCase
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DetailUseCaseTest {
 
     private lateinit var mockRepository: FakeDetailRepository
+    private lateinit var contentSyncBus: ContentSyncBus
     private lateinit var getSessionDetailUseCase: GetSessionDetailUseCase
     private lateinit var toggleJoinSessionUseCase: ToggleJoinSessionUseCase
     private lateinit var toggleFavoriteSessionUseCase: ToggleFavoriteSessionUseCase
@@ -27,9 +34,10 @@ class DetailUseCaseTest {
     @Before
     fun setup() {
         mockRepository = FakeDetailRepository()
+        contentSyncBus = ContentSyncBus()
         getSessionDetailUseCase = GetSessionDetailUseCase(mockRepository)
-        toggleJoinSessionUseCase = ToggleJoinSessionUseCase(mockRepository)
-        toggleFavoriteSessionUseCase = ToggleFavoriteSessionUseCase(mockRepository)
+        toggleJoinSessionUseCase = ToggleJoinSessionUseCase(mockRepository, contentSyncBus)
+        toggleFavoriteSessionUseCase = ToggleFavoriteSessionUseCase(mockRepository, contentSyncBus)
         getClassDetailUseCase = GetClassDetailUseCase(mockRepository)
     }
 
@@ -43,7 +51,12 @@ class DetailUseCaseTest {
     }
 
     @Test
-    fun testToggleJoinSession() = runTest {
+    fun testToggleJoinSessionEmitsDomainEvent() = runTest {
+        val emittedEvents = mutableListOf<ContentSyncEvent>()
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            contentSyncBus.events.collect { emittedEvents.add(it) }
+        }
+
         val joinResult = toggleJoinSessionUseCase("101", false)
         assertTrue(joinResult is ResultWrapper.Success)
         assertEquals(true, (joinResult as ResultWrapper.Success).data)
@@ -51,13 +64,47 @@ class DetailUseCaseTest {
         val unjoinResult = toggleJoinSessionUseCase("101", true)
         assertTrue(unjoinResult is ResultWrapper.Success)
         assertEquals(false, (unjoinResult as ResultWrapper.Success).data)
+
+        assertEquals(
+            listOf(
+                ContentSyncEvent.SessionJoinChanged("101", true),
+                ContentSyncEvent.SessionJoinChanged("101", false)
+            ),
+            emittedEvents
+        )
+        job.cancel()
     }
 
     @Test
-    fun testToggleFavoriteSession() = runTest {
+    fun testToggleFavoriteSessionEmitsDomainEvent() = runTest {
+        val emittedEvents = mutableListOf<ContentSyncEvent>()
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            contentSyncBus.events.collect { emittedEvents.add(it) }
+        }
+
         val favResult = toggleFavoriteSessionUseCase("101", false)
         assertTrue(favResult is ResultWrapper.Success)
         assertEquals(true, (favResult as ResultWrapper.Success).data)
+
+        assertEquals(
+            listOf(ContentSyncEvent.SessionFavoriteChanged("101", true)),
+            emittedEvents
+        )
+        job.cancel()
+    }
+
+    @Test
+    fun testToggleFavoriteErrorDoesNotEmitEvent() = runTest {
+        mockRepository.shouldFailMutations = true
+        val emittedEvents = mutableListOf<ContentSyncEvent>()
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            contentSyncBus.events.collect { emittedEvents.add(it) }
+        }
+
+        val favResult = toggleFavoriteSessionUseCase("101", false)
+        assertTrue(favResult is ResultWrapper.Error)
+        assertTrue(emittedEvents.isEmpty())
+        job.cancel()
     }
 
     @Test
@@ -70,6 +117,8 @@ class DetailUseCaseTest {
     }
 
     private class FakeDetailRepository : DetailRepository {
+        var shouldFailMutations: Boolean = false
+
         override suspend fun getSessionDetail(sessionId: String): ResultWrapper<SessionDetail> {
             return ResultWrapper.Success(
                 SessionDetail(
@@ -97,6 +146,7 @@ class DetailUseCaseTest {
             sessionId: String,
             currentlyJoined: Boolean
         ): ResultWrapper<Boolean> {
+            if (shouldFailMutations) return ResultWrapper.Error("Network error")
             return ResultWrapper.Success(!currentlyJoined)
         }
 
@@ -104,6 +154,7 @@ class DetailUseCaseTest {
             sessionId: String,
             currentlyFavorited: Boolean
         ): ResultWrapper<Boolean> {
+            if (shouldFailMutations) return ResultWrapper.Error("Network error")
             return ResultWrapper.Success(!currentlyFavorited)
         }
 
@@ -118,7 +169,7 @@ class DetailUseCaseTest {
                     instructor = null,
                     introduce = "Intro",
                     whatLearn = "Learn ballet",
-                    whatPrepare = "Slippers",
+                    whatPrepare = "Shoes",
                     sessions = emptyList(),
                     totalSessions = 3
                 )
