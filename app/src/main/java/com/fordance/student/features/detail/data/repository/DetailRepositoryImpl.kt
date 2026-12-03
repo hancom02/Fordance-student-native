@@ -1,5 +1,7 @@
 package com.fordance.student.features.detail.data.repository
 
+import com.fordance.student.core.common.ContentSyncBus
+import com.fordance.student.core.common.ContentSyncEvent
 import com.fordance.student.core.common.IoDispatcher
 import com.fordance.student.core.common.ResultWrapper
 import com.fordance.student.core.data.mapper.toDomain
@@ -15,6 +17,7 @@ import javax.inject.Singleton
 @Singleton
 class DetailRepositoryImpl @Inject constructor(
     private val apiService: ForDanceApiService,
+    private val contentSyncBus: ContentSyncBus,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : DetailRepository {
 
@@ -42,7 +45,9 @@ class DetailRepositoryImpl @Inject constructor(
                 apiService.joinSession(sessionId)
             }
             if (response.success) {
-                ResultWrapper.Success(!currentlyJoined)
+                val newState = !currentlyJoined
+                contentSyncBus.emit(ContentSyncEvent.SessionJoinChanged(sessionId, newState))
+                ResultWrapper.Success(newState)
             } else {
                 ResultWrapper.Error(response.message ?: "Failed to update enrollment")
             }
@@ -62,7 +67,9 @@ class DetailRepositoryImpl @Inject constructor(
                 apiService.favoriteSession(sessionId)
             }
             if (response.success) {
-                ResultWrapper.Success(!currentlyFavorited)
+                val newState = !currentlyFavorited
+                contentSyncBus.emit(ContentSyncEvent.SessionFavoriteChanged(sessionId, newState))
+                ResultWrapper.Success(newState)
             } else {
                 ResultWrapper.Error(response.message ?: "Failed to update favorite status")
             }

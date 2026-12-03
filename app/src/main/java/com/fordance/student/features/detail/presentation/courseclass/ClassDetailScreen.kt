@@ -269,6 +269,25 @@ fun ClassDetailScreen(
                             }
                         }
 
+                        // 5b. What Prepare
+                        if (danceClass.whatPrepare.isNotBlank()) {
+                            item {
+                                Text(
+                                    text = "Hành trang cần chuẩn bị",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = danceClass.whatPrepare,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(20.dp))
+                            }
+                        }
+
                         // 6. Curriculum Header
                         item {
                             Text(

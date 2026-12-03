@@ -2,6 +2,8 @@ package com.fordance.student.features.discover.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.fordance.student.core.common.ContentSyncBus
+import com.fordance.student.core.common.ContentSyncEvent
 import com.fordance.student.core.common.ResultWrapper
 import com.fordance.student.core.datastore.UserPreferencesDataStore
 import com.fordance.student.features.discover.domain.usecase.GetDiscoverFeedUseCase
@@ -17,7 +19,8 @@ import javax.inject.Inject
 @HiltViewModel
 class DiscoverViewModel @Inject constructor(
     private val getDiscoverFeedUseCase: GetDiscoverFeedUseCase,
-    private val dataStore: UserPreferencesDataStore
+    private val dataStore: UserPreferencesDataStore,
+    private val contentSyncBus: ContentSyncBus
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DiscoverUiState())
@@ -25,6 +28,38 @@ class DiscoverViewModel @Inject constructor(
 
     init {
         loadFeed()
+        observeSyncEvents()
+    }
+
+    private fun observeSyncEvents() {
+        viewModelScope.launch {
+            contentSyncBus.events.collect { event ->
+                when (event) {
+                    is ContentSyncEvent.SessionJoinChanged,
+                    is ContentSyncEvent.SessionFavoriteChanged -> refreshFeedSilently()
+                    ContentSyncEvent.ProfileUpdated -> Unit
+                }
+            }
+        }
+    }
+
+    private suspend fun refreshFeedSilently() {
+        val userId = dataStore.userIdFlow.firstOrNull().orEmpty()
+        when (val result = getDiscoverFeedUseCase(userId)) {
+            is ResultWrapper.Success -> {
+                val feed = result.data
+                _uiState.update {
+                    it.copy(
+                        featuredSessions = feed.featuredSessions,
+                        joinedSessions = feed.joinedSessions,
+                        classes = feed.classes,
+                        favouriteSessions = feed.favouriteSessions,
+                        errorMessage = null
+                    )
+                }
+            }
+            is ResultWrapper.Error, is ResultWrapper.Loading -> Unit
+        }
     }
 
     fun onEvent(event: DiscoverUiEvent) {
