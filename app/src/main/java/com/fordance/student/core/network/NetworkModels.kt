@@ -34,3 +34,17 @@ data class DiscoverFeedsResponseData(
     val classes: List<ClassDto> = emptyList(),
     val favourites: List<SessionDto> = emptyList()
 )
+
+@Serializable
+data class UpdateProfileRequest(
+    val name: String,
+    val phone: String? = null,
+    val prize: String? = null,
+    val introduce: String? = null,
+    @SerialName("avatar_url") val avatarUrl: String? = null
+)
+
+@Serializable
+data class AvatarUploadData(
+    @SerialName("avatar_url") val avatarUrl: String
+)

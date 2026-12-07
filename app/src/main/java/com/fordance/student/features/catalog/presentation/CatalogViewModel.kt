@@ -2,28 +2,33 @@ package com.fordance.student.features.catalog.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import com.fordance.student.core.common.ResultWrapper
 import com.fordance.student.core.domain.model.CatalogFilter
+import com.fordance.student.core.domain.model.DanceClass
+import com.fordance.student.core.domain.model.Instructor
+import com.fordance.student.core.domain.model.Session
 import com.fordance.student.features.catalog.domain.repository.CatalogRepository
-import com.fordance.student.features.catalog.domain.usecase.CatalogResult
 import com.fordance.student.features.catalog.domain.usecase.CatalogTab
-import com.fordance.student.features.catalog.domain.usecase.SearchCatalogUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class CatalogViewModel @Inject constructor(
-    private val searchCatalogUseCase: SearchCatalogUseCase,
     private val catalogRepository: CatalogRepository
 ) : ViewModel() {
 
@@ -31,22 +36,35 @@ class CatalogViewModel @Inject constructor(
     val uiState: StateFlow<CatalogUiState> = _uiState.asStateFlow()
 
     private val searchQueryFlow = MutableStateFlow("")
+    private val filterFlow = MutableStateFlow(CatalogFilter())
+
+    private val debouncedQueryFlow = searchQueryFlow
+        .debounce(300L)
+        .distinctUntilChanged()
+
+    val sessionsPagingFlow: Flow<PagingData<Session>> =
+        combine(debouncedQueryFlow, filterFlow) { query, filter -> query to filter }
+            .flatMapLatest { (query, filter) ->
+                catalogRepository.getSessionsPagingFlow(query, filter)
+            }
+            .cachedIn(viewModelScope)
+
+    val classesPagingFlow: Flow<PagingData<DanceClass>> =
+        combine(debouncedQueryFlow, filterFlow) { query, filter -> query to filter }
+            .flatMapLatest { (query, filter) ->
+                catalogRepository.getClassesPagingFlow(query, filter)
+            }
+            .cachedIn(viewModelScope)
+
+    val instructorsPagingFlow: Flow<PagingData<Instructor>> =
+        debouncedQueryFlow
+            .flatMapLatest { query ->
+                catalogRepository.getInstructorsPagingFlow(query)
+            }
+            .cachedIn(viewModelScope)
 
     init {
         loadInstructors()
-        observeSearch()
-        executeSearch()
-    }
-
-    private fun observeSearch() {
-        viewModelScope.launch {
-            searchQueryFlow
-                .debounce(300L)
-                .distinctUntilChanged()
-                .collectLatest { query ->
-                    executeSearch(query = query)
-                }
-        }
     }
 
     private fun loadInstructors() {
@@ -64,15 +82,16 @@ class CatalogViewModel @Inject constructor(
         when (event) {
             is CatalogUiEvent.TabSelected -> {
                 if (_uiState.value.selectedTab != event.tab) {
+                    val emptyFilter = CatalogFilter()
                     _uiState.update {
                         it.copy(
                             selectedTab = event.tab,
                             searchQuery = "",
-                            filter = CatalogFilter()
+                            filter = emptyFilter
                         )
                     }
                     searchQueryFlow.value = ""
-                    executeSearch(tab = event.tab, query = "", filter = CatalogFilter())
+                    filterFlow.value = emptyFilter
                 }
             }
             is CatalogUiEvent.SearchQueryChanged -> {
@@ -81,7 +100,7 @@ class CatalogViewModel @Inject constructor(
             }
             is CatalogUiEvent.FilterApplied -> {
                 _uiState.update { it.copy(filter = event.filter) }
-                executeSearch(filter = event.filter)
+                filterFlow.value = event.filter
             }
             is CatalogUiEvent.FilterSheetToggled -> {
                 _uiState.update { it.copy(isFilterSheetOpen = !it.isFilterSheetOpen) }
@@ -89,52 +108,7 @@ class CatalogViewModel @Inject constructor(
             is CatalogUiEvent.ResetFilter -> {
                 val emptyFilter = CatalogFilter()
                 _uiState.update { it.copy(filter = emptyFilter) }
-                executeSearch(filter = emptyFilter)
-            }
-            is CatalogUiEvent.Retry -> {
-                executeSearch()
-            }
-        }
-    }
-
-    private fun executeSearch(
-        tab: CatalogTab = _uiState.value.selectedTab,
-        query: String = _uiState.value.searchQuery,
-        filter: CatalogFilter = _uiState.value.filter
-    ) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            when (val result = searchCatalogUseCase(tab, query, filter)) {
-                is ResultWrapper.Success -> {
-                    _uiState.update { state ->
-                        when (val data = result.data) {
-                            is CatalogResult.SessionsResult -> state.copy(
-                                isLoading = false,
-                                sessions = data.sessions,
-                                errorMessage = null
-                            )
-                            is CatalogResult.ClassesResult -> state.copy(
-                                isLoading = false,
-                                classes = data.classes,
-                                errorMessage = null
-                            )
-                            is CatalogResult.InstructorsResult -> state.copy(
-                                isLoading = false,
-                                instructors = data.instructors,
-                                errorMessage = null
-                            )
-                        }
-                    }
-                }
-                is ResultWrapper.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            errorMessage = result.message
-                        )
-                    }
-                }
-                is ResultWrapper.Loading -> Unit
+                filterFlow.value = emptyFilter
             }
         }
     }

@@ -40,6 +40,9 @@ fun MainScaffold(
     onNavigateToSessionDetail: (Long) -> Unit = {},
     onNavigateToClassDetail: (Long) -> Unit = {},
     onNavigateToInstructorDetail: (String) -> Unit = {},
+    onNavigateToEditProfile: () -> Unit = {},
+    onNavigateToJoinedSessions: () -> Unit = {},
+    onNavigateToFavouriteSessions: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(BottomTabDestination.DISCOVER) }
@@ -83,9 +86,9 @@ fun MainScaffold(
                         onNavigateToSessionDetail = onNavigateToSessionDetail,
                         onNavigateToClassDetail = onNavigateToClassDetail,
                         onNavigateToSearch = { selectedTab = BottomTabDestination.CATALOG },
-                        onNavigateToSeeAllJoined = { selectedTab = BottomTabDestination.CATALOG },
+                        onNavigateToSeeAllJoined = onNavigateToJoinedSessions,
                         onNavigateToSeeAllClasses = { selectedTab = BottomTabDestination.CATALOG },
-                        onNavigateToSeeAllFavourites = { selectedTab = BottomTabDestination.CATALOG }
+                        onNavigateToSeeAllFavourites = onNavigateToFavouriteSessions
                     )
                 }
                 BottomTabDestination.CATALOG -> {
@@ -98,7 +101,10 @@ fun MainScaffold(
                 BottomTabDestination.PROFILE -> {
                     ProfileScreen(
                         authViewModel = authViewModel,
-                        onSignOut = onSignOut
+                        onSignOut = onSignOut,
+                        onNavigateToEditProfile = onNavigateToEditProfile,
+                        onNavigateToJoinedSessions = onNavigateToJoinedSessions,
+                        onNavigateToFavouriteSessions = onNavigateToFavouriteSessions
                     )
                 }
             }

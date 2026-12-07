@@ -33,6 +33,10 @@ class AuthRepositoryImpl @Inject constructor(
                 id = userDto?.id ?: "",
                 email = userDto?.email ?: email,
                 username = userDto?.username ?: email.substringBefore("@"),
+                name = userDto?.name.orEmpty(),
+                phone = userDto?.phone.orEmpty(),
+                prize = userDto?.prize.orEmpty(),
+                introduce = userDto?.introduce.orEmpty(),
                 avatarUrl = userDto?.avatarUrl,
                 role = "student"
             )
@@ -41,7 +45,9 @@ class AuthRepositoryImpl @Inject constructor(
                 userId = studentUser.id,
                 email = studentUser.email,
                 username = studentUser.username,
-                accessToken = authData.token
+                accessToken = authData.token,
+                name = studentUser.name.ifBlank { null },
+                avatarUrl = studentUser.avatarUrl
             )
 
             ResultWrapper.Success(studentUser)
@@ -134,6 +140,8 @@ class AuthRepositoryImpl @Inject constructor(
                     id = session.userId,
                     email = session.email ?: "",
                     username = session.username ?: "",
+                    name = session.name ?: "",
+                    avatarUrl = session.avatarUrl,
                     role = "student"
                 )
             } else {

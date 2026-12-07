@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
-import { supabase, getSupabaseClient } from '../config/supabase';
+import { getSupabaseClient } from '../config/supabase';
 import { optionalAuth, AuthenticatedRequest } from '../middleware/auth';
+import { parseLimitParam } from '../utils/pagination';
 
 const router = Router();
 
@@ -9,6 +10,7 @@ router.get('/feeds', optionalAuth, async (req: AuthenticatedRequest, res: Respon
   try {
     const client = getSupabaseClient(req.token);
     const userId = req.user?.id;
+    const previewLimit = parseLimitParam(req.query.limit, 10, 20);
 
     // 1. Featured Sessions
     const { data: featured, error: featuredErr } = await client
@@ -17,7 +19,9 @@ router.get('/feeds', optionalAuth, async (req: AuthenticatedRequest, res: Respon
       .neq('status', 'rejected')
       .neq('status', 'waiting')
       .neq('status', 'deleted')
-      .limit(10);
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(previewLimit);
 
     if (featuredErr) throw featuredErr;
 
@@ -25,44 +29,39 @@ router.get('/feeds', optionalAuth, async (req: AuthenticatedRequest, res: Respon
     const { data: classes, error: classesErr } = await client
       .from('classes')
       .select('*')
-      .limit(10);
+      .order('id', { ascending: false })
+      .limit(previewLimit);
 
     if (classesErr) throw classesErr;
 
     // 3. Joined Sessions (if user authenticated)
     let joined: any[] = [];
     if (userId) {
-      const { data: joinPivots } = await client
+      const { data: joinRows } = await client
         .from('users_sessions_joined')
-        .select('session_id')
-        .eq('user_id', userId);
+        .select('created_at, session:sessions!inner(*)')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(previewLimit);
 
-      if (joinPivots && joinPivots.length > 0) {
-        const sessionIds = joinPivots.map((p) => p.session_id);
-        const { data: joinedSessions } = await client
-          .from('sessions')
-          .select('*')
-          .in('id', sessionIds);
-        joined = joinedSessions || [];
+      if (joinRows && joinRows.length > 0) {
+        joined = joinRows.map((row: any) => row.session).filter(Boolean);
       }
     }
 
     // 4. Favourite Sessions (if user authenticated)
     let favourites: any[] = [];
     if (userId) {
-      const { data: favPivots } = await client
+      const { data: favRows } = await client
         .from('users_sessions_favourite')
-        .select('session_id, is_favourite')
+        .select('session_id, session:sessions!inner(*)')
         .eq('user_id', userId)
-        .neq('is_favourite', false);
+        .neq('is_favourite', false)
+        .order('session_id', { ascending: false })
+        .limit(previewLimit);
 
-      if (favPivots && favPivots.length > 0) {
-        const favIds = favPivots.map((p) => p.session_id);
-        const { data: favSessions } = await client
-          .from('sessions')
-          .select('*')
-          .in('id', favIds);
-        favourites = favSessions || [];
+      if (favRows && favRows.length > 0) {
+        favourites = favRows.map((row: any) => row.session).filter(Boolean);
       }
     }
 

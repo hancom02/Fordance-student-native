@@ -19,6 +19,8 @@ data class CachedUserSession(
     val userId: String? = null,
     val email: String? = null,
     val username: String? = null,
+    val name: String? = null,
+    val avatarUrl: String? = null,
     val accessToken: String? = null,
     val isLoggedIn: Boolean = false
 )
@@ -33,6 +35,8 @@ class UserPreferencesDataStore @Inject constructor(
         val KEY_USER_ID = stringPreferencesKey("user_id")
         val KEY_EMAIL = stringPreferencesKey("user_email")
         val KEY_USERNAME = stringPreferencesKey("username")
+        val KEY_NAME = stringPreferencesKey("user_name")
+        val KEY_AVATAR_URL = stringPreferencesKey("avatar_url")
         val KEY_ACCESS_TOKEN = stringPreferencesKey("access_token")
         val KEY_IS_LOGGED_IN = booleanPreferencesKey("is_logged_in")
     }
@@ -42,6 +46,8 @@ class UserPreferencesDataStore @Inject constructor(
             userId = preferences[KEY_USER_ID],
             email = preferences[KEY_EMAIL],
             username = preferences[KEY_USERNAME],
+            name = preferences[KEY_NAME],
+            avatarUrl = preferences[KEY_AVATAR_URL],
             accessToken = preferences[KEY_ACCESS_TOKEN],
             isLoggedIn = preferences[KEY_IS_LOGGED_IN] ?: false
         )
@@ -53,16 +59,38 @@ class UserPreferencesDataStore @Inject constructor(
         userId: String,
         email: String,
         username: String,
-        accessToken: String?
+        accessToken: String?,
+        name: String? = null,
+        avatarUrl: String? = null
     ) {
         dataStore.edit { preferences ->
             preferences[KEY_USER_ID] = userId
             preferences[KEY_EMAIL] = email
             preferences[KEY_USERNAME] = username
+            if (name != null) {
+                preferences[KEY_NAME] = name
+            }
+            if (avatarUrl != null) {
+                preferences[KEY_AVATAR_URL] = avatarUrl
+            }
             if (accessToken != null) {
                 preferences[KEY_ACCESS_TOKEN] = accessToken
             }
             preferences[KEY_IS_LOGGED_IN] = true
+        }
+    }
+
+    suspend fun updateProfileCache(
+        name: String? = null,
+        avatarUrl: String? = null
+    ) {
+        dataStore.edit { preferences ->
+            if (name != null) {
+                preferences[KEY_NAME] = name
+            }
+            if (avatarUrl != null) {
+                preferences[KEY_AVATAR_URL] = avatarUrl
+            }
         }
     }
 

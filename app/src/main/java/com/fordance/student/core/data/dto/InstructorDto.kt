@@ -9,6 +9,8 @@ data class InstructorDto(
     @SerialName("name") val name: String? = null,
     @SerialName("username") val username: String? = null,
     @SerialName("avatar_url") val avatarUrl: String? = null,
+    @SerialName("prize") val prize: String? = null,
+    @SerialName("introduce") val introduce: String? = null,
     @SerialName("role") val role: String? = "instructor",
     @SerialName("active") val active: Boolean = true
 )

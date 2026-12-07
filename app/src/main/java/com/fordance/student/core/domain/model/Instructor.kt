@@ -6,5 +6,7 @@ data class Instructor(
     val username: String,
     val avatarUrl: String,
     val role: String,
-    val active: Boolean
+    val active: Boolean,
+    val prize: String = "",
+    val introduce: String = ""
 )

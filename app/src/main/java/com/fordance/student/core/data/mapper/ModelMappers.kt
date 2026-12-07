@@ -84,7 +84,9 @@ fun InstructorDto.toDomain(): Instructor {
         username = username.orEmpty(),
         avatarUrl = avatarUrl.orEmpty(),
         role = role ?: "instructor",
-        active = active
+        active = active,
+        prize = prize.orEmpty(),
+        introduce = introduce.orEmpty()
     )
 }
 
@@ -94,8 +96,37 @@ fun Instructor.toDto(): InstructorDto {
         name = name,
         username = username,
         avatarUrl = avatarUrl.ifEmpty { null },
+        prize = prize.ifEmpty { null },
+        introduce = introduce.ifEmpty { null },
         role = role,
         active = active
+    )
+}
+
+fun com.fordance.student.core.data.dto.InstructorDetailDto.toDomain(): com.fordance.student.core.domain.model.InstructorDetail {
+    return com.fordance.student.core.domain.model.InstructorDetail(
+        id = id,
+        name = name ?: username.orEmpty(),
+        username = username.orEmpty(),
+        avatarUrl = avatarUrl.orEmpty(),
+        prize = prize.orEmpty(),
+        introduce = introduce.orEmpty(),
+        sessionsCount = sessionsCount,
+        classesCount = classesCount
+    )
+}
+
+fun com.fordance.student.features.auth.data.remote.dto.UserDto.toDomain(): com.fordance.student.features.auth.domain.model.StudentUser {
+    return com.fordance.student.features.auth.domain.model.StudentUser(
+        id = id,
+        email = email.orEmpty(),
+        username = username.orEmpty(),
+        name = name.orEmpty(),
+        phone = phone.orEmpty(),
+        prize = prize.orEmpty(),
+        introduce = introduce.orEmpty(),
+        avatarUrl = avatarUrl,
+        role = role ?: "student"
     )
 }
 

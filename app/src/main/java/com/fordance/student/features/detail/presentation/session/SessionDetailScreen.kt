@@ -45,6 +45,7 @@ import com.fordance.student.core.components.VideoPlayer
 @Composable
 fun SessionDetailScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToInstructorDetail: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: SessionDetailViewModel = hiltViewModel()
 ) {
@@ -178,7 +179,10 @@ fun SessionDetailScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Spacer(modifier = Modifier.height(8.dp))
-                            InstructorOverviewCard(instructor = session.instructor)
+                            InstructorOverviewCard(
+                                instructor = session.instructor,
+                                onClick = { onNavigateToInstructorDetail(session.instructor.id) }
+                            )
                             Spacer(modifier = Modifier.height(20.dp))
                         }
 

@@ -19,6 +19,20 @@ class SearchCatalogUseCaseTest {
         var classesResult: ResultWrapper<List<DanceClass>> = ResultWrapper.Success(emptyList()),
         var instructorsResult: ResultWrapper<List<Instructor>> = ResultWrapper.Success(emptyList())
     ) : CatalogRepository {
+        override fun getSessionsPagingFlow(
+            query: String?,
+            filter: CatalogFilter?
+        ) = kotlinx.coroutines.flow.flowOf(androidx.paging.PagingData.empty<Session>())
+
+        override fun getClassesPagingFlow(
+            query: String?,
+            filter: CatalogFilter?
+        ) = kotlinx.coroutines.flow.flowOf(androidx.paging.PagingData.empty<DanceClass>())
+
+        override fun getInstructorsPagingFlow(
+            query: String?
+        ) = kotlinx.coroutines.flow.flowOf(androidx.paging.PagingData.empty<Instructor>())
+
         override suspend fun searchSessions(
             query: String?,
             filter: CatalogFilter?

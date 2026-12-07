@@ -1,23 +1,13 @@
 package com.fordance.student.navigation
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -26,13 +16,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.fordance.student.core.components.FordancePrimaryButton
 import com.fordance.student.core.theme.FordancePrimary
 import com.fordance.student.features.auth.presentation.AuthViewModel
 import com.fordance.student.features.auth.presentation.LoginScreen
 import com.fordance.student.features.auth.presentation.RegisterScreen
 import com.fordance.student.features.detail.presentation.courseclass.ClassDetailScreen
 import com.fordance.student.features.detail.presentation.session.SessionDetailScreen
+import com.fordance.student.features.instructor.presentation.InstructorProfileScreen
+import com.fordance.student.features.profile.presentation.edit.EditProfileScreen
+import com.fordance.student.features.saved_sessions.presentation.FavouriteSessionsScreen
+import com.fordance.student.features.saved_sessions.presentation.JoinedSessionsScreen
 
 @Composable
 fun ForDanceNavGraph(
@@ -107,6 +100,15 @@ fun ForDanceNavGraph(
                 },
                 onNavigateToInstructorDetail = { instructorId ->
                     navController.navigate(Screen.InstructorDetail.createRoute(instructorId))
+                },
+                onNavigateToEditProfile = {
+                    navController.navigate(Screen.EditProfile.route)
+                },
+                onNavigateToJoinedSessions = {
+                    navController.navigate(Screen.JoinedSessions.route)
+                },
+                onNavigateToFavouriteSessions = {
+                    navController.navigate(Screen.FavouriteSessions.route)
                 }
             )
         }
@@ -116,7 +118,10 @@ fun ForDanceNavGraph(
             arguments = listOf(navArgument("sessionId") { type = NavType.StringType })
         ) {
             SessionDetailScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToInstructorDetail = { instructorId ->
+                    navController.navigate(Screen.InstructorDetail.createRoute(instructorId))
+                }
             )
         }
 
@@ -128,6 +133,9 @@ fun ForDanceNavGraph(
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToSession = { sessionId ->
                     navController.navigate(Screen.SessionDetail.createRoute(sessionId.toLongOrNull() ?: 0L))
+                },
+                onNavigateToInstructorDetail = { instructorId ->
+                    navController.navigate(Screen.InstructorDetail.createRoute(instructorId))
                 }
             )
         }
@@ -135,47 +143,40 @@ fun ForDanceNavGraph(
         composable(
             route = Screen.InstructorDetail.route,
             arguments = listOf(navArgument("instructorId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val instructorId = backStackEntry.arguments?.getString("instructorId").orEmpty()
-            PlaceholderDetailScreen(
-                title = "Instructor Profile",
-                detail = "Instructor ID: $instructorId\n(Instructor bio & courses coming in Change 4)",
-                onBack = { navController.popBackStack() }
+        ) {
+            InstructorProfileScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToSessionDetail = { sessionId ->
+                    navController.navigate(Screen.SessionDetail.createRoute(sessionId))
+                },
+                onNavigateToClassDetail = { classId ->
+                    navController.navigate(Screen.ClassDetail.createRoute(classId))
+                }
             )
         }
-    }
-}
 
-@Composable
-private fun PlaceholderDetailScreen(
-    title: String,
-    detail: String,
-    onBack: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 24.sp
+        composable(Screen.EditProfile.route) {
+            EditProfileScreen(
+                onNavigateBack = { navController.popBackStack() }
             )
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = detail,
-            style = MaterialTheme.typography.bodyLarge
-        )
-        Spacer(modifier = Modifier.height(32.dp))
-        FordancePrimaryButton(
-            text = "Back",
-            onClick = onBack,
-            modifier = Modifier.height(48.dp)
-        )
+        }
+
+        composable(Screen.JoinedSessions.route) {
+            JoinedSessionsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToSessionDetail = { sessionId ->
+                    navController.navigate(Screen.SessionDetail.createRoute(sessionId))
+                }
+            )
+        }
+
+        composable(Screen.FavouriteSessions.route) {
+            FavouriteSessionsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToSessionDetail = { sessionId ->
+                    navController.navigate(Screen.SessionDetail.createRoute(sessionId))
+                }
+            )
+        }
     }
 }

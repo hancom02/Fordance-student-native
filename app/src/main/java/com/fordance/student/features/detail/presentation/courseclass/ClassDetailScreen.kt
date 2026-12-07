@@ -55,6 +55,7 @@ import com.fordance.student.core.components.LevelBadge
 fun ClassDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToSession: (String) -> Unit,
+    onNavigateToInstructorDetail: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ClassDetailViewModel = hiltViewModel()
 ) {
@@ -226,7 +227,10 @@ fun ClassDetailScreen(
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
-                                InstructorOverviewCard(instructor = danceClass.instructor)
+                                InstructorOverviewCard(
+                                    instructor = danceClass.instructor,
+                                    onClick = { onNavigateToInstructorDetail(danceClass.instructor.id) }
+                                )
                                 Spacer(modifier = Modifier.height(20.dp))
                             }
                         }

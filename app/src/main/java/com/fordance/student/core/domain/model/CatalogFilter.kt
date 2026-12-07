@@ -27,5 +27,14 @@ data class CatalogFilter(
         return copy(selectedInstructorIds = newInstructors)
     }
 
+    fun toLevelQueryParam(): String? =
+        levels.takeIf { it.isNotEmpty() }?.joinToString(",") { it.rawValue }
+
+    fun toGenreQueryParam(): String? =
+        genres.takeIf { it.isNotEmpty() }?.joinToString(",")
+
+    fun toInstructorIdsQueryParam(): String? =
+        selectedInstructorIds.takeIf { it.isNotEmpty() }?.joinToString(",")
+
     fun reset(): CatalogFilter = CatalogFilter()
 }
