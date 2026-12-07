@@ -9,23 +9,11 @@
   - **Auto-sync Discover & List States (#2)**: Introduced `ContentSyncBus` (`MutableSharedFlow`) with Domain Events emitted strictly from Domain UseCases (`ToggleJoinSessionUseCase`, `ToggleFavoriteSessionUseCase`) keeping `DetailRepositoryImpl` pure; `DiscoverViewModel` observes events to refresh silently.
   - **Display `what_prepare` in `ClassDetailScreen` (#4)**: Rendered the `"Hành trang cần chuẩn bị"` section.
   - **Video Playback Fix (#5)**: Migrated all `sessions.video_url` to self-hosted Supabase Storage `videos` bucket (HTTP 200 + `Accept-Ranges: bytes`) and hardened `VideoPlayer.kt` with thumbnail/play overlay, `AndroidView.update`, and `onPlayerError` retry UI.
+- **Change 4 — `pagination-instructor-and-account`**: Standardized backend pagination (`page`/`limit`, `pagination` metadata, server-side multi-criteria filtering) paired with AndroidX Paging 3 (`CatalogScreen`, `InstructorProfileScreen`, `JoinedSessionsScreen`, `FavouriteSessionsScreen`), full `InstructorProfileScreen`, upgraded Account Hub (`ProfileScreen`) & `EditProfileScreen` with Android Photo Picker + Supabase Storage avatar upload, and reactive `ContentSyncBus` reload via `refreshTrigger.flatMapLatest`.
 
 ---
 
 ## Upcoming Plan
-
-### Change 4 — `pagination-instructor-and-account`
-1. **Standardized Backend & Android Pagination (#3)**:
-   - Add pagination query params (`page`, `limit`) and response pagination metadata (`page`, `limit`, `total`, `hasMore`) across list endpoints (`/catalog/sessions`, `/catalog/classes`, `/catalog/instructors`, `/discover/feeds`, and upcoming lists).
-   - Implement lazy loading / infinite scroll (`LazyColumn` load-more or AndroidX Paging 3) on Android.
-2. **Instructor Profile Screen**:
-   - Replace `PlaceholderDetailScreen` in `ForDanceNavGraph.kt`.
-   - Show instructor avatar, bio (`introduce`), prizes (`prize`), and their Sessions & Classes.
-3. **Account Settings & Edit Profile Screen**:
-   - Upgrade Profile tab into full Account menu (Edit Profile, Joined Sessions, Favourite Sessions, Sign Out).
-   - Implement Edit Profile (`name`, `phone`, `prize`, `introduce`, `avatar_url`).
-4. **Dedicated Joined Sessions & Favourite Sessions Screens**:
-   - Wire Discover "See All" buttons and Account menu items to dedicated paginated screens instead of redirecting to Catalog.
 
 ### Change 5 — `session-community-and-rating`
 1. **Session Comments & Replies (Community)**:
